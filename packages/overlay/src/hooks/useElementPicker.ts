@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
-export function useElementPicker(overlayRootRef: React.RefObject<HTMLDivElement | null>) {
+export function useElementPicker(
+	overlayRootRef: React.RefObject<HTMLDivElement | null>,
+	onPick?: (element: Element) => boolean,
+) {
 	const [picking, setPicking] = useState(false);
 	const [selected, setSelected] = useState<Element | null>(null);
 	const highlightRef = useRef<HTMLDivElement>(null);
@@ -11,14 +14,19 @@ export function useElementPicker(overlayRootRef: React.RefObject<HTMLDivElement 
 			return;
 		}
 
+		const previousCursor = document.body.style.cursor;
 		document.body.style.cursor = "crosshair";
+		const isOverlay = (event: MouseEvent) => event.composedPath().some((node) =>
+			node === overlayRootRef.current || (node instanceof Element && node.hasAttribute("data-lss-ui")));
 
 		const handleMouseOver = (e: MouseEvent) => {
-			const target = e.target as Element;
-			if (overlayRootRef.current?.contains(target)) return;
-			const rect = target.getBoundingClientRect();
 			const h = highlightRef.current;
 			if (!h) return;
+			if (isOverlay(e) || !(e.target instanceof Element)) {
+				h.style.display = "none";
+				return;
+			}
+			const rect = e.target.getBoundingClientRect();
 			h.style.display = "block";
 			h.style.top = rect.top + "px";
 			h.style.left = rect.left + "px";
@@ -27,11 +35,10 @@ export function useElementPicker(overlayRootRef: React.RefObject<HTMLDivElement 
 		};
 
 		const handleClick = (e: MouseEvent) => {
-			const target = e.target as Element;
-			if (overlayRootRef.current?.contains(target)) return;
+			if (isOverlay(e) || !(e.target instanceof Element)) return;
 			e.preventDefault();
 			e.stopPropagation();
-			setSelected(target);
+			if (!onPick?.(e.target)) setSelected(e.target);
 			setPicking(false);
 		};
 
@@ -39,11 +46,11 @@ export function useElementPicker(overlayRootRef: React.RefObject<HTMLDivElement 
 		document.addEventListener("click", handleClick, true);
 
 		return () => {
-			document.body.style.cursor = "";
+			document.body.style.cursor = previousCursor;
 			document.removeEventListener("mouseover", handleMouseOver);
 			document.removeEventListener("click", handleClick, true);
 		};
-	}, [picking, overlayRootRef]);
+	}, [picking, overlayRootRef, onPick]);
 
 	return { picking, setPicking, selected, setSelected, highlightRef };
 }

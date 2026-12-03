@@ -1,5 +1,3 @@
-import { useMemo } from "react";
-
 export interface SourceLocation {
 	fileUrl: string;
 	line: number;
@@ -19,9 +17,8 @@ function parseDebugStack(el: Element): SourceLocation | null {
 	const key = Object.keys(el).find((k) => k.startsWith("__reactFiber$"));
 	if (!key) return null;
 
-	// Captures path (stops at ? or :), optional query param, then :line:col
-	// Handles Vite's ?t=<timestamp> cache-buster
-	const FRAME_RE = /\(https?:\/\/[^/]+(\/[^?):]+)(?:[^):]*)?:(\d+):\d+\)/g;
+	// Vite может добавлять к URL модуля параметр ?t=<timestamp>.
+	const FRAME_RE = /\b(https?:\/\/[^\s)]+?):(\d+):\d+(?=[\s)]|$)/g;
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	let fiber = (el as any)[key];
@@ -30,8 +27,9 @@ function parseDebugStack(el: Element): SourceLocation | null {
 		if (stack?.stack) {
 			const frames = [...stack.stack.matchAll(FRAME_RE)];
 			for (const m of frames) {
-				if (!isAppSource(m[1])) continue;
-				return { fileUrl: m[1], line: parseInt(m[2]) };
+				const url = new URL(m[1]);
+				if (url.origin !== location.origin || !isAppSource(url.pathname)) continue;
+				return { fileUrl: url.pathname, line: parseInt(m[2]) };
 			}
 		}
 		fiber = fiber.return;
@@ -39,13 +37,10 @@ function parseDebugStack(el: Element): SourceLocation | null {
 	return null;
 }
 
-export function useSourceLocation(selected: Element | null): SourceLocation | null {
-	return useMemo(() => {
-		if (!selected) return null;
-		try {
-			return parseDebugStack(selected);
-		} catch {
-			return null;
-		}
-	}, [selected]);
+export function findSourceLocation(element: Element): SourceLocation | null {
+	try {
+		return parseDebugStack(element);
+	} catch {
+		return null;
+	}
 }

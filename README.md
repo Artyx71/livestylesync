@@ -260,10 +260,26 @@ Click element
 git clone https://github.com/Artyx71/livestylesync
 cd livestylesync
 pnpm install
-cd apps/demo && pnpm dev
+pnpm -r build
+pnpm --filter demo dev
 ```
 
-Open `http://localhost:5173` — the LSS panel appears in the bottom-right corner.
+Open `http://localhost:5173` for the manual style editor. Use **Alt+S** or the purple dot to open it.
+
+### Compare with a PNG and capture a regression check
+
+1. In Chromium, open `http://localhost:5173/compare`. Set the actual viewport width to **390 CSS px** in DevTools. In LiveStyleSync, choose **Сравнить с макетом** and load [compare-reference.png](apps/demo/public/compare-reference.png). The PNG stays in the browser and is drawn at 1×.
+2. Use **Выбрать действие (клик)** to pick **Открыть панель**, then click the app button normally to open the panel. Pick the outside of the panel as the reference anchor, and the two cards as the first and second measurement elements. Adjust the opacity or offsets to see the mismatch.
+3. Click **Измерить**, enter **16**, then click **Изменить**. Set the actual viewport to **1280 CSS px** without reloading. Measure again and click **Сохранить**, which freezes the measured **24 px** as the control. Checking layout in this mode clears temporary changes from the manual editor.
+4. Read the generated task before copying it. Click **Скачать тест Playwright** to download `live-style-sync.spec.ts`. Put it in the existing Playwright project's `testDir`, point `use.baseURL` at the app, and run `npx playwright test live-style-sync.spec.ts` in Chromium. The spec uses only `@playwright/test`, and does not need the PNG, the overlay, or LiveStyleSync packages.
+
+The demo serves the same `/compare` route for all variants. Start a fresh Vite process with `VITE_LSS_DEMO_VARIANT=bug` (the default), `fixed`, or `almost`. Set `VITE_LSS_DEMO_OVERLAY=0` to run the app without the overlay or its WebSocket server. The downloaded file is identical for all variants. With the demo's Playwright configuration, `LSS_BASE_URL` selects an already running app.
+
+```bash
+VITE_LSS_DEMO_VARIANT=fixed VITE_LSS_DEMO_OVERLAY=0 pnpm --filter demo dev --port 5182 --strictPort
+```
+
+To reproduce the browser capture, install Chromium with `pnpm --filter demo exec playwright install chromium` and run `pnpm --filter demo test:e2e compare.spec.ts` against the default variant. Set `LSS_CAPTURE_DIR` to save the real download and screenshots to a directory of your choice. Put the downloaded spec in your Playwright project to run the three variants, or set `LSS_TEST_DIR` in the demo configuration to the directory that holds it. That directory must be able to resolve `@playwright/test` from its `node_modules` or a parent directory.
 
 ---
 

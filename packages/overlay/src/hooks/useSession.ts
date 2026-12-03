@@ -24,11 +24,9 @@ function saveStored(batches: LogBatch[], id: number) {
 export function useSession({
 	send,
 	selected,
-	selectedRef,
 }: {
 	send: SendFn;
 	selected: Element | null;
-	selectedRef: React.RefObject<Element | null>;
 }) {
 	const stored = useMemo(() => loadStored(), []);
 	const [batches, setBatches] = useState<LogBatch[]>(stored.batches);
@@ -62,12 +60,6 @@ export function useSession({
 					send({ fileUrl: e.fileUrl, selector: e.selector, prop: e.prop, value: e.oldValue, mediaQuery: e.mediaQuery });
 					const stateKey = `${e.fileUrl}|||${e.selector}|||${e.prop}|||${e.mediaQuery ?? ""}`;
 					appliedState.current.set(stateKey, e.oldValue);
-					const cur = selectedRef.current;
-					if (cur) {
-						try {
-							if (cur.matches(e.selector)) (cur as HTMLElement).style.setProperty(e.prop, e.oldValue);
-						} catch { /* skip */ }
-					}
 				}
 			});
 			pendingRefresh.current = true;
@@ -85,12 +77,6 @@ export function useSession({
 			send({ fileUrl: e.fileUrl, selector: e.selector, prop: e.prop, value: e.oldValue, mediaQuery: e.mediaQuery });
 			const stateKey = `${e.fileUrl}|||${e.selector}|||${e.prop}|||${e.mediaQuery ?? ""}`;
 			appliedState.current.set(stateKey, e.oldValue);
-			const cur = selectedRef.current;
-			if (cur) {
-				try {
-					if (cur.matches(e.selector)) (cur as HTMLElement).style.setProperty(e.prop, e.oldValue);
-				} catch { /* skip */ }
-			}
 		});
 		pushBatch(batch.entries.map((e) => ({ ...e, value: e.oldValue, oldValue: e.value, timestamp: Date.now() })));
 		pendingRefresh.current = true;

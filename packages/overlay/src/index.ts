@@ -10,6 +10,7 @@ interface MountOptions {
 export function mount(options: MountOptions = {}) {
 	const host = document.createElement("div");
 	host.id = "livestylesync-root";
+	host.style.display = "contents";
 	document.body.appendChild(host);
 	const shadow = host.attachShadow({ mode: "open" });
 	createRoot(shadow).render(

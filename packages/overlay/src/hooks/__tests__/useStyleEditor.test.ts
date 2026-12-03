@@ -133,7 +133,7 @@ describe("useStyleEditor", () => {
 			const { result } = renderHook(() => useStyleEditor(el, mockSend));
 
 			act(() => result.current.handleChange("color", "red"));
-			act(() => result.current.applyToFile(result.current.groupStyles));
+			act(() => result.current.applyToFile());
 
 			expect(mockSend).toHaveBeenCalledWith(
 				expect.objectContaining({ fileUrl: "/src/App.css", selector: "h1", prop: "color", value: "red" })
@@ -147,7 +147,7 @@ describe("useStyleEditor", () => {
 			const { result } = renderHook(() => useStyleEditor(el, mockSend));
 
 			act(() => result.current.handleChange("color", "red"));
-			act(() => result.current.applyToFile(result.current.groupStyles));
+			act(() => result.current.applyToFile());
 			expect(result.current.totalPending).toBe(0);
 		});
 	});

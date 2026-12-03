@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/preact";
-import { useRef } from "react";
 import { useSession } from "../useSession";
 import type { LogEntry } from "../../types";
 
@@ -17,11 +16,7 @@ const entry = (overrides: Partial<LogEntry> = {}): LogEntry => ({
 });
 
 function renderSession(selected: Element | null = null) {
-	return renderHook(() => {
-		const selectedRef = useRef(selected);
-		selectedRef.current = selected;
-		return useSession({ send: mockSend, selected, selectedRef });
-	});
+	return renderHook(() => useSession({ send: mockSend, selected }));
 }
 
 beforeEach(() => {
@@ -61,21 +56,17 @@ describe("useSession", () => {
 		it("trackApplied/getApplied работают", () => {
 			const { result } = renderSession();
 			const key = "/src/App.css|||h1|||color|||";
-			act(() => result.current.appliedState.current.set(key, "#fff"));
+			act(() => { result.current.appliedState.current.set(key, "#fff"); });
 			expect(result.current.appliedState.current.get(key)).toBe("#fff");
 		});
 
 		it("очищается при смене selected", () => {
 			const el1 = document.createElement("div");
 			const { result, rerender } = renderHook(
-				({ selected }: { selected: Element | null }) => {
-					const selectedRef = useRef(selected);
-					selectedRef.current = selected;
-					return useSession({ send: mockSend, selected, selectedRef });
-				},
-				{ initialProps: { selected: el1 } }
+				({ selected }: { selected: Element | null }) => useSession({ send: mockSend, selected }),
+				{ initialProps: { selected: el1 as Element | null } }
 			);
-			act(() => result.current.appliedState.current.set("key1", "red"));
+			act(() => { result.current.appliedState.current.set("key1", "red"); });
 			expect(result.current.appliedState.current.get("key1")).toBe("red");
 
 			const el2 = document.createElement("span");

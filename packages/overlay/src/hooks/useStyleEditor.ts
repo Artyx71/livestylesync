@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { findAllSourceStyles, groupKey } from "../css";
 import type { RuleGroup } from "../types";
 
@@ -10,6 +10,21 @@ export function useStyleEditor(selected: Element | null, send: (data: object) =>
 	const [newProp, setNewProp] = useState("");
 	const [newValue, setNewValue] = useState("");
 	const [serverError, setServerError] = useState<string | null>(null);
+	const preview = useRef<{ element: Element; original: string | null } | null>(null);
+
+	const clearPreview = () => {
+		const saved = preview.current;
+		if (!saved) return;
+		if (saved.original === null) saved.element.removeAttribute("style");
+		else saved.element.setAttribute("style", saved.original);
+		preview.current = null;
+	};
+
+	const previewChange = (prop: string, value: string) => {
+		if (!(selected instanceof HTMLElement || selected instanceof SVGElement)) return;
+		preview.current ??= { element: selected, original: selected.getAttribute("style") };
+		selected.style.setProperty(prop, value);
+	};
 
 	useEffect(() => {
 		if (!selected) return;
@@ -21,6 +36,7 @@ export function useStyleEditor(selected: Element | null, send: (data: object) =>
 		setNewProp("");
 		setNewValue("");
 		setServerError(null);
+		return clearPreview;
 	}, [selected]);
 
 	const activeGroup = ruleGroups[activeIdx] ?? null;
@@ -30,7 +46,7 @@ export function useStyleEditor(selected: Element | null, send: (data: object) =>
 	const handleChange = (prop: string, value: string) => {
 		if (!activeGroup) return;
 		const key = groupKey(activeGroup);
-		(selected as HTMLElement)?.style.setProperty(prop, value);
+		previewChange(prop, value);
 		setGroupStyles((prev) => ({ ...prev, [key]: { ...prev[key], [prop]: value } }));
 		setAllPending((prev) => ({ ...prev, [key]: { ...prev[key], [prop]: value } }));
 	};
@@ -40,14 +56,14 @@ export function useStyleEditor(selected: Element | null, send: (data: object) =>
 		const value = newValue.trim();
 		if (!prop || !value || !activeGroup) return;
 		const key = groupKey(activeGroup);
-		(selected as HTMLElement)?.style.setProperty(prop, value);
+		previewChange(prop, value);
 		setGroupStyles((prev) => ({ ...prev, [key]: { ...prev[key], [prop]: value } }));
 		setAllPending((prev) => ({ ...prev, [key]: { ...prev[key], [prop]: value } }));
 		setNewProp("");
 		setNewValue("");
 	};
 
-	const applyToFile = (currentGroupStyles: Record<string, Record<string, string>>) => {
+	const applyToFile = () => {
 		setServerError(null);
 
 		Object.entries(allPending).forEach(([key, changes]) => {
@@ -57,6 +73,7 @@ export function useStyleEditor(selected: Element | null, send: (data: object) =>
 				send({ fileUrl: group.fileUrl, selector: group.selector, prop, value, mediaQuery: group.mediaQuery });
 			});
 		});
+		clearPreview();
 
 		setGroupStyles((prev) => {
 			const next = { ...prev };
@@ -69,6 +86,7 @@ export function useStyleEditor(selected: Element | null, send: (data: object) =>
 	};
 
 	const refresh = () => {
+		clearPreview();
 		if (!selected) return;
 		const groups = findAllSourceStyles(selected);
 		setRuleGroups(groups);
