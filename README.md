@@ -279,7 +279,14 @@ The demo serves the same `/compare` route for all variants. Start a fresh Vite p
 VITE_LSS_DEMO_VARIANT=fixed VITE_LSS_DEMO_OVERLAY=0 pnpm --filter demo dev --port 5182 --strictPort
 ```
 
-To reproduce the browser capture, install Chromium with `pnpm --filter demo exec playwright install chromium` and run `pnpm --filter demo test:e2e compare.spec.ts` against the default variant. Set `LSS_CAPTURE_DIR` to save the real download and screenshots to a directory of your choice. Put the downloaded spec in your Playwright project to run the three variants, or set `LSS_TEST_DIR` in the demo configuration to the directory that holds it. That directory must be able to resolve `@playwright/test` from its `node_modules` or a parent directory.
+To reproduce the CI check locally, install Chromium with `pnpm --filter demo exec playwright install chromium` and run these commands from the repository root after building the dependencies:
+
+```bash
+LSS_CAPTURE_DIR="$PWD/apps/demo/test-results/compare-capture" pnpm --filter demo test:e2e compare.spec.ts
+pnpm --filter demo test:e2e:matrix
+```
+
+The second command runs the same browser download against all three variants with the overlay disabled. Only the expected assertion failures count: the mobile target must fail on `bug`, both checks must pass on `fixed`, and the desktop control must fail on `almost`. Screenshots, the exported spec and per-variant reports are saved under `apps/demo/test-results/` and uploaded by GitHub Actions.
 
 ---
 
