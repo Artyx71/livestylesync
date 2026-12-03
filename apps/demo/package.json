@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test:e2e": "playwright test",
+    "test:e2e:matrix": "node scripts/verify-exported-test.mjs",
     "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {

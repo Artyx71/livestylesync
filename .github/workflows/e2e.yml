@@ -8,7 +8,7 @@ on:
 
 jobs:
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
 
     steps:
@@ -20,11 +20,11 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - name: Build packages
         run: |
@@ -33,15 +33,20 @@ jobs:
           pnpm --filter livestylesync-vite-plugin build
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps chromium
         working-directory: apps/demo
 
       - name: Run E2E tests
+        env:
+          LSS_CAPTURE_DIR: ${{ github.workspace }}/apps/demo/test-results/compare-capture
         run: pnpm --filter demo test:e2e
 
+      - name: Verify the downloaded spec against all three variants
+        run: pnpm --filter demo test:e2e:matrix
+
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: ${{ !cancelled() }}
         with:
-          name: playwright-report
-          path: apps/demo/playwright-report/
+          name: playwright-evidence
+          path: apps/demo/test-results/
           retention-days: 7
